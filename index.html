@@ -620,7 +620,7 @@
                     formData.append('target_text', targetScript);
 
                     try {
-                        const response = await fetch('http://localhost:8000/analyze-speech', {
+                        const response = await fetch('https://speakclear-backend.onrender.com/analyze-speech', {
                             method: 'POST',
                             body: formData
                         });
