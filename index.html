@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpeakClear.in - Malayalam-Accented English Speech Analyzer</title>
+    <!-- Google Fonts: Outfit -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: rgba(20, 30, 55, 0.6);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --primary-glow: #7c3aed;
+            --secondary-glow: #06b6d4;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --accent-orange: #f59e0b;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(124, 58, 237, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(6, 182, 212, 0.15) 0%, transparent 40%);
+        }
+
+        header {
+            padding: 2rem 4rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(11, 15, 25, 0.8);
+            backdrop-filter: blur(12px);
+            z-index: 10;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #a78bfa, #22d3ee);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.05em;
+        }
+
+        header h1 span {
+            color: var(--text-main);
+            -webkit-text-fill-color: var(--text-main);
+        }
+
+        main {
+            flex: 1;
+            padding: 3rem 4rem;
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3rem;
+            align-items: start;
+        }
+
+        @media (max-width: 1024px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 2.5rem;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary-glow), var(--secondary-glow));
+            opacity: 0.8;
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        /* Form elements */
+        label {
+            display: block;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        select, textarea {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1rem;
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 1rem;
+            margin-bottom: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary-glow);
+            box-shadow: 0 0 12px rgba(124, 58, 237, 0.3);
+        }
+
+        textarea {
+            resize: none;
+            height: 100px;
+        }
+
+        /* Microphone & Recording controls */
+        .recording-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 0;
+            position: relative;
+        }
+
+        .record-button {
+            width: 96px;
+            height: 96px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-glow), #6366f1);
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 20px rgba(124, 58, 237, 0.4);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+        }
+
+        .record-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(124, 58, 237, 0.6);
+        }
+
+        .record-button:active {
+            transform: scale(0.95);
+        }
+
+        .record-button.recording {
+            background: linear-gradient(135deg, var(--accent-red), #dc2626);
+            animation: pulse 1.5s infinite;
+            box-shadow: 0 0 30px rgba(239, 68, 68, 0.6);
+        }
+
+        .record-button svg {
+            width: 36px;
+            height: 36px;
+            fill: #ffffff;
+            transition: transform 0.3s ease;
+        }
+
+        .record-button.recording svg {
+            transform: scale(1.1);
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5);
+            }
+            70% {
+                box-shadow: 0 0 0 20px rgba(239, 68, 68, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+            }
+        }
+
+        .status-text {
+            margin-top: 1.5rem;
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        .status-text.recording {
+            color: var(--accent-red);
+        }
+
+        /* Loading Spinner */
+        .spinner-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(11, 15, 25, 0.85);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 24px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 5;
+        }
+
+        .spinner-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(124, 58, 237, 0.1);
+            border-left-color: var(--primary-glow);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        .spinner-overlay p {
+            margin-top: 1.5rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-main);
+            background: linear-gradient(135deg, #a78bfa, #22d3ee);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Right Column Results Gauges */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .metric-card {
+            background: rgba(15, 23, 42, 0.4);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            text-align: center;
+            position: relative;
+        }
+
+        .metric-value-container {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin: 0.5rem 0;
+            background: linear-gradient(135deg, #ffffff, var(--text-muted));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .metric-value-container.highlighted {
+            background: linear-gradient(135deg, #22d3ee, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Deviation traps styling */
+        .traps-container {
+            margin-top: 1.5rem;
+        }
+
+        .trap-badge {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem 1rem;
+            background: rgba(15, 23, 42, 0.3);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            margin-bottom: 0.75rem;
+            transition: all 0.3s ease;
+        }
+
+        .trap-badge.detected {
+            border-color: rgba(239, 68, 68, 0.4);
+            background: rgba(239, 68, 68, 0.08);
+        }
+
+        .trap-badge.clear {
+            border-color: rgba(16, 185, 129, 0.4);
+            background: rgba(16, 185, 129, 0.08);
+        }
+
+        .trap-info {
+            display: flex;
+            flex-direction: column;
+            text-align: left;
+        }
+
+        .trap-name {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .trap-desc {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .trap-status {
+            font-size: 0.8rem;
+            font-weight: 800;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            text-transform: uppercase;
+        }
+
+        .trap-badge.detected .trap-status {
+            background: var(--accent-red);
+            color: #ffffff;
+        }
+
+        .trap-badge.clear .trap-status {
+            background: var(--accent-green);
+            color: #ffffff;
+        }
+
+        .feedback-text {
+            background: rgba(15, 23, 42, 0.4);
+            border-left: 4px solid var(--primary-glow);
+            padding: 1rem 1.5rem;
+            border-radius: 0 12px 12px 0;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            color: var(--text-main);
+            margin-top: 1.5rem;
+            min-height: 80px;
+        }
+
+        /* Canvas visual engine container */
+        .canvas-container {
+            grid-column: 1 / -1;
+            height: 350px;
+            border-radius: 24px;
+            border: 1px solid var(--border-color);
+            background: radial-gradient(circle at center, rgba(15, 23, 42, 0.8) 0%, #0b0f19 100%);
+            overflow: hidden;
+            position: relative;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .canvas-label {
+            position: absolute;
+            top: 1rem;
+            left: 1.5rem;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            font-weight: 600;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>SpeakClear<span>.in</span></h1>
+        <div style="font-size: 0.9rem; color: var(--text-muted)">Malayalam Accent Speech Analytics</div>
+    </header>
+
+    <main>
+        <!-- Left Card: Voice Input & Practice Script -->
+        <div class="card">
+            <div class="card-title">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--secondary-glow)"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v1a7 7 0 0 1-14 0v-1"></path><line x1="12" x2="12" y1="19" y2="22"></line></svg>
+                Practice Workspace
+            </div>
+            
+            <label for="script-presets">Select Preset Script</label>
+            <select id="script-presets" onchange="loadPresetScript()">
+                <option value="Wednesday vitals at the job.">"Wednesday vitals at the job." (Practice: V/W Swap, Epenthesis)</option>
+                <option value="Deploying database backups today.">"Deploying database backups today." (Practice: Retroflexion)</option>
+                <option value="The value of their work was very high.">"The value of their work was very high." (Practice: V/W Swap)</option>
+                <option value="A bed uh, a job uh, a red book uh.">"A bed uh, a job uh, a red book uh." (Practice: Epenthesis)</option>
+                <option value="custom">-- Write Custom Script --</option>
+            </select>
+
+            <label for="script-text">Practice Script Text</label>
+            <textarea id="script-text" placeholder="Type or select a script to practice..."></textarea>
+
+            <div class="recording-container">
+                <div class="spinner-overlay" id="spinner">
+                    <div class="spinner"></div>
+                    <p>Analyzing Speech Phonetics...</p>
+                </div>
+                
+                <button class="record-button" id="record-btn" onclick="toggleMicrophone()">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M12,14A3,3 0 0,0 15,11V5A3,3 0 0,0 12,2A3,3 0 0,0 9,5V11A3,3 0 0,0 12,14M17.3,11C17.3,14 14.76,16.1 12,16.1C9.24,16.1 6.7,14 6.7,11H5C5,14.41 7.72,17.23 11,17.72V21H13V17.72C16.28,17.23 19,14.41 19,11H17.3Z" />
+                    </svg>
+                </button>
+                <div class="status-text" id="status">Click microphone to start practicing</div>
+            </div>
+        </div>
+
+        <!-- Right Card: Real-time Analysis Scores -->
+        <div class="card">
+            <div class="card-title">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--primary-glow)"><line x1="18" x2="18" y1="20" y2="10"></line><line x1="12" x2="12" y1="20" y2="4"></line><line x1="6" x2="6" y1="20" y2="14"></line></svg>
+                Speech Diagnostics
+            </div>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <label>Accent Accuracy</label>
+                    <div class="metric-value-container highlighted" id="accuracy-val">0%</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted)">Compared to native pronunciation</div>
+                </div>
+                <div class="metric-card">
+                    <label>Speaking Pace</label>
+                    <div class="metric-value-container" id="pace-val">0 <span style="font-size: 1.2rem; font-weight: normal">WPM</span></div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted)" id="pace-status">Ideal: 110-150 WPM</div>
+                </div>
+            </div>
+
+            <label>Phonetic Traps Analysis</label>
+            <div class="traps-container">
+                <div class="trap-badge" id="trap-epenthesis">
+                    <div class="trap-info">
+                        <span class="trap-name">Epenthesis</span>
+                        <span class="trap-desc">Adding 'uh' to word ends (e.g. "job-uh", "bed-uh")</span>
+                    </div>
+                    <span class="trap-status" id="epenthesis-status">Clear</span>
+                </div>
+                <div class="trap-badge" id="trap-vw">
+                    <div class="trap-info">
+                        <span class="trap-name">V / W Confusion</span>
+                        <span class="trap-desc">Merging /v/ and /w/ sounds (e.g. pronouncing "vitals" as "witals")</span>
+                    </div>
+                    <span class="trap-status" id="vw-status">Clear</span>
+                </div>
+                <div class="trap-badge" id="trap-retroflex">
+                    <div class="trap-info">
+                        <span class="trap-name">Retroflexion</span>
+                        <span class="trap-desc">Heavy/curled 't' or 'd' (e.g. heavy stops on ഠ/ഡ)</span>
+                    </div>
+                    <span class="trap-status" id="retroflex-status">Clear</span>
+                </div>
+            </div>
+
+            <div class="feedback-text" id="feedback">
+                Linguistic feedback will appear here after speech analysis. Follow the script instructions above.
+            </div>
+        </div>
+
+        <!-- Canvas: Physical Levitation Engine -->
+        <div class="canvas-container">
+            <div class="canvas-label">Physical Levitation Engine (Acoustic & Metric Driven)</div>
+            <canvas id="levitation-canvas"></canvas>
+        </div>
+    </main>
+
+    <script>
+        // Set default script on load
+        window.addEventListener('DOMContentLoaded', () => {
+            loadPresetScript();
+            initPhysicsEngine();
+        });
+
+        function loadPresetScript() {
+            const presetSelect = document.getElementById('script-presets');
+            const textarea = document.getElementById('script-text');
+            if (presetSelect.value !== 'custom') {
+                textarea.value = presetSelect.value;
+                textarea.readOnly = true;
+            } else {
+                textarea.value = '';
+                textarea.readOnly = false;
+                textarea.focus();
+            }
+        }
+
+        // --- WEB AUDIO RECORDING PIPELINE ---
+        let audioContext = null;
+        let scriptProcessor = null;
+        let mediaStreamSource = null;
+        let mediaStream = null;
+        let pcmDataBuffer = [];
+        let isRecording = false;
+
+        async function toggleMicrophone() {
+            const btn = document.getElementById('record-btn');
+            const statusText = document.getElementById('status');
+
+            if (!isRecording) {
+                // START RECORDING
+                pcmDataBuffer = [];
+                try {
+                    mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                    
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    mediaStreamSource = audioContext.createMediaStreamSource(mediaStream);
+                    
+                    // Create ScriptProcessor with buffer size 4096, 1 input channel, 1 output channel
+                    scriptProcessor = audioContext.createScriptProcessor(4096, 1, 1);
+                    
+                    scriptProcessor.onaudioprocess = (e) => {
+                        const inputChannel = e.inputBuffer.getChannelData(0);
+                        // Save a copy of float data
+                        pcmDataBuffer.push(new Float32Array(inputChannel));
+                    };
+                    
+                    mediaStreamSource.connect(scriptProcessor);
+                    scriptProcessor.connect(audioContext.destination);
+
+                    isRecording = true;
+                    btn.classList.add('recording');
+                    statusText.textContent = "Recording... Click again to stop and analyze";
+                    statusText.classList.add('recording');
+                    
+                    // Trigger dynamic vibration in the physics engine
+                    physicsState.isTalking = true;
+
+                } catch (err) {
+                    console.error("Microphone access failed", err);
+                    alert("Could not access microphone: " + err.message);
+                }
+            } else {
+                // STOP RECORDING
+                isRecording = false;
+                btn.classList.remove('recording');
+                statusText.textContent = "Analyzing speech pattern...";
+                statusText.classList.remove('recording');
+                physicsState.isTalking = false;
+
+                // Disconnect audio nodes
+                if (scriptProcessor) {
+                    scriptProcessor.disconnect();
+                    scriptProcessor.onaudioprocess = null;
+                }
+                if (mediaStreamSource) {
+                    mediaStreamSource.disconnect();
+                }
+                if (mediaStream) {
+                    mediaStream.getTracks().forEach(track => track.stop());
+                }
+
+                // Show spinner overlay
+                document.getElementById('spinner').classList.add('active');
+
+                // Process collected PCM buffer
+                setTimeout(async () => {
+                    if (pcmDataBuffer.length === 0) {
+                        alert("No audio recorded. Please try again.");
+                        document.getElementById('spinner').classList.remove('active');
+                        statusText.textContent = "Click microphone to start practicing";
+                        return;
+                    }
+
+                    // Flatten buffer arrays
+                    let totalSamples = pcmDataBuffer.reduce((acc, chunk) => acc + chunk.length, 0);
+                    let flatBuffer = new Float32Array(totalSamples);
+                    let offset = 0;
+                    for (let chunk of pcmDataBuffer) {
+                        flatBuffer.set(chunk, offset);
+                        offset += chunk.length;
+                    }
+
+                    // Encode Float32 PCM to 16-bit WAV format at the hardware sample rate
+                    const sampleRate = audioContext.sampleRate;
+                    const wavBlob = bufferToWav(flatBuffer, sampleRate);
+
+                    // Send to backend
+                    const targetScript = document.getElementById('script-text').value;
+                    const formData = new FormData();
+                    formData.append('audio_file', wavBlob, 'recording.wav');
+                    formData.append('target_text', targetScript);
+
+                    try {
+                        const response = await fetch('http://localhost:8000/analyze-speech', {
+                            method: 'POST',
+                            body: formData
+                        });
+
+                        if (!response.ok) {
+                            const errData = await response.json();
+                            throw new Error(errData.detail || "Server error analyzing speech.");
+                        }
+
+                        const data = await response.json();
+                        
+                        // Update UI Metrics
+                        updateAccentAccuracy(data.accent_accuracy);
+                        updateSpeechPace(data.speaking_pace_wpm, data.pacing_score, data.pacing_status);
+                        updatePhoneticTraps(data.deviations);
+                        updateFeedback(data);
+
+                    } catch (err) {
+                        console.error("Speech analysis failed", err);
+                        alert("Analysis Error: " + err.message);
+                        statusText.textContent = "Error occurred. Click to try again.";
+                    } finally {
+                        document.getElementById('spinner').classList.remove('active');
+                        if (statusText.textContent === "Analyzing speech pattern...") {
+                            statusText.textContent = "Click microphone to start practicing";
+                        }
+                    }
+                }, 100);
+            }
+        }
+
+        // WAV File Encoder Helper
+        function bufferToWav(buffer, sampleRate) {
+            let wavBuffer = new ArrayBuffer(44 + buffer.length * 2);
+            let view = new DataView(wavBuffer);
+
+            function writeString(view, offset, string) {
+                for (let i = 0; i < string.length; i++) {
+                    view.setUint8(offset + i, string.charCodeAt(i));
+                }
+            }
+
+            writeString(view, 0, 'RIFF');
+            view.setUint32(4, 36 + buffer.length * 2, true);
+            writeString(view, 8, 'WAVE');
+            writeString(view, 12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true); // PCM format
+            view.setUint16(22, 1, true); // Mono
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true); // byte rate (sampleRate * channelCount * bytesPerSample)
+            view.setUint16(32, 2, true); // block align
+            view.setUint16(34, 16, true); // bits per sample
+            writeString(view, 36, 'data');
+            view.setUint32(40, buffer.length * 2, true);
+
+            let offset = 44;
+            for (let i = 0; i < buffer.length; i++, offset += 2) {
+                let s = Math.max(-1, Math.min(1, buffer[i]));
+                view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+            }
+
+            return new Blob([view], { type: 'audio/wav' });
+        }
+
+        // --- STATE UPDATE HANDLERS ---
+        function updateAccentAccuracy(score) {
+            document.getElementById('accuracy-val').textContent = `${score}%`;
+            physicsState.targetHeightPercent = score;
+            
+            // Adjust sphere stability based on accuracy
+            physicsState.sphereStability = 1.0 - (score / 100);
+        }
+
+        function updateSpeechPace(wpm, score, status) {
+            document.getElementById('pace-val').innerHTML = `${wpm} <span style="font-size: 1.2rem; font-weight: normal">WPM</span>`;
+            document.getElementById('pace-status').textContent = `Status: ${status} (Score: ${score}/100)`;
+            
+            // Adjust physics particle speed based on WPM
+            physicsState.particleBaseVelocity = Math.max(0.5, (wpm / 130) * 2.5);
+        }
+
+        function updatePhoneticTraps(deviations) {
+            const epenthesisBadge = document.getElementById('trap-epenthesis');
+            const epenthesisStatus = document.getElementById('epenthesis-status');
+            const epenthesisDevs = deviations.epenthesis || [];
+            if (epenthesisDevs.length > 0) {
+                epenthesisBadge.className = 'trap-badge detected';
+                epenthesisStatus.textContent = `${epenthesisDevs.length} Flagged`;
+                physicsState.sideBurstTrigger = true;
+            } else {
+                epenthesisBadge.className = 'trap-badge clear';
+                epenthesisStatus.textContent = 'Clear';
+            }
+
+            const vwBadge = document.getElementById('trap-vw');
+            const vwStatus = document.getElementById('vw-status');
+            const vwDevs = deviations.v_w_swap || [];
+            if (vwDevs.length > 0) {
+                vwBadge.className = 'trap-badge detected';
+                vwStatus.textContent = 'Detected';
+                physicsState.vwConfusionActive = true;
+            } else {
+                vwBadge.className = 'trap-badge clear';
+                vwStatus.textContent = 'Clear';
+                physicsState.vwConfusionActive = false;
+            }
+
+            const retroflexBadge = document.getElementById('trap-retroflex');
+            const retroflexStatus = document.getElementById('retroflex-status');
+            const retroflexDevs = deviations.retroflexion || [];
+            if (retroflexDevs.length > 0) {
+                retroflexBadge.className = 'trap-badge detected';
+                retroflexStatus.textContent = 'Detected';
+                physicsState.retroflexTension = true;
+            } else {
+                retroflexBadge.className = 'trap-badge clear';
+                retroflexStatus.textContent = 'Clear';
+                physicsState.retroflexTension = false;
+            }
+        }
+
+        function updateFeedback(data) {
+            const feedbackBox = document.getElementById('feedback');
+            
+            let feedbackStr = `<strong>Accent Accuracy:</strong> ${data.accent_accuracy}% | <strong>Speaking Pace:</strong> ${data.speaking_pace_wpm} WPM (${data.pacing_status}).<br><br>`;
+            
+            let issuesText = [];
+            if (data.deviations.epenthesis.length > 0) {
+                issuesText.push(`• <strong>Epenthesis (added vowels):</strong> Appending trailing sounds like "uh" or "a" on final consonants. Target words flagged: ${data.deviations.epenthesis.map(d => `'${d.word}' (pronounced '${d.spoken}')`).join(', ')}.`);
+            }
+            if (data.deviations.v_w_swap.length > 0) {
+                issuesText.push(`• <strong>V/W Swapping:</strong> Swapping the labiodental fricative /v/ and the labiovelar /w/. Flagged: ${data.deviations.v_w_swap.map(d => `'${d.word}' (heard '${d.spoken}')`).join(', ')}.`);
+            }
+            if (data.deviations.retroflexion.length > 0) {
+                issuesText.push(`• <strong>Retroflex stops (ഠ/ഡ):</strong> Hard curled-tongue /t/ or /d/ stops instead of alveolar placement. Flagged: ${data.deviations.retroflexion.map(d => `'${d.word}'`).join(', ')}.`);
+            }
+            
+            if (issuesText.length > 0) {
+                feedbackStr += `<strong>Linguistic observations to work on:</strong><br>` + issuesText.join('<br>');
+            } else {
+                feedbackStr += `✨ <strong>Exceptional job!</strong> You pronounced the stop consonants cleanly, maintained precise V/W distinctions, and spoke with standard alveolar 't'/'d' placements.`;
+            }
+            
+            feedbackBox.innerHTML = feedbackStr;
+        }
+
+        // --- PHYSICAL CANVAS LEVITATION ENGINE ---
+        let canvas = null;
+        let ctx = null;
+        let particles = [];
+        let sideParticles = [];
+        
+        const physicsState = {
+            targetHeightPercent: 0,      // 0 to 100, maps to sphere levitation height
+            currentHeightPercent: 0,     // current height for smooth animations
+            sphereStability: 0.1,        // shaking factor (higher = more shaky)
+            particleBaseVelocity: 1.2,   // speed driven by WPM
+            vwConfusionActive: false,    // changes color and ripples if true
+            retroflexTension: false,     // creates electrical spikes
+            sideBurstTrigger: false,     // triggers side burst particles
+            isTalking: false             // talking vibrations
+        };
+
+        function initPhysicsEngine() {
+            canvas = document.getElementById('levitation-canvas');
+            ctx = canvas.getContext('2d');
+            
+            // Handle resizing
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            // Seed base rising particles
+            for (let i = 0; i < 60; i++) {
+                particles.push(createRisingParticle(true));
+            }
+            
+            // Start render loop
+            requestAnimationFrame(renderLoop);
+        }
+
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+        }
+
+        function createRisingParticle(randomY = false) {
+            return {
+                x: Math.random() * canvas.width,
+                y: randomY ? Math.random() * canvas.height : canvas.height + 10,
+                radius: Math.random() * 2 + 1,
+                velocity: Math.random() * 1.5 + 0.5,
+                opacity: Math.random() * 0.5 + 0.1
+            };
+        }
+
+        function triggerSideBurst() {
+            // Emits particles from center outwards
+            const sphereY = canvas.height - (canvas.height * 0.15) - (physicsState.currentHeightPercent * (canvas.height * 0.0065));
+            for(let i=0; i<30; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 5 + 2;
+                sideParticles.push({
+                    x: canvas.width / 2,
+                    y: sphereY,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    life: 1.0,
+                    size: Math.random() * 3 + 1.5
+                });
+            }
+            physicsState.sideBurstTrigger = false;
+        }
+
+        function renderLoop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 1. Particle System Physics (Speaking Pace Driven)
+            const speedMultiplier = physicsState.particleBaseVelocity;
+            particles.forEach((p, idx) => {
+                p.y -= p.velocity * speedMultiplier;
+                
+                // Sway back and forth
+                p.x += Math.sin(p.y * 0.02) * 0.2;
+                
+                // Wrap around top
+                if (p.y < -10) {
+                    particles[idx] = createRisingParticle();
+                }
+                
+                // Render particle
+                ctx.fillStyle = `rgba(34, 211, 238, ${p.opacity})`;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Handle side bursts (Epenthesis)
+            if (physicsState.sideBurstTrigger) {
+                triggerSideBurst();
+            }
+            
+            sideParticles.forEach((sp, idx) => {
+                sp.x += sp.vx;
+                sp.y += sp.vy;
+                sp.vy += 0.05; // gravity pull
+                sp.life -= 0.02;
+                
+                if (sp.life <= 0) {
+                    sideParticles.splice(idx, 1);
+                } else {
+                    ctx.fillStyle = `rgba(239, 68, 68, ${sp.life})`;
+                    ctx.beginPath();
+                    ctx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+
+            // 2. Levitation Physics
+            // Smoothly interpolate height
+            physicsState.currentHeightPercent += (physicsState.targetHeightPercent - physicsState.currentHeightPercent) * 0.08;
+            
+            // Calculate base position
+            const sphereX = canvas.width / 2;
+            const levitationRange = canvas.height * 0.65; // Range of levitation
+            const groundY = canvas.height - 60;
+            const targetY = groundY - (physicsState.currentHeightPercent / 100) * levitationRange;
+            
+            // Apply stability vibrations & talking vibrations
+            let jitterX = 0;
+            let jitterY = 0;
+            if (physicsState.isTalking) {
+                // Vibration when speaking
+                jitterX = (Math.random() - 0.5) * 8;
+                jitterY = (Math.random() - 0.5) * 8;
+            } else {
+                // Shaking if score is not perfect
+                const jitterScale = physicsState.sphereStability * 12;
+                jitterX = (Math.random() - 0.5) * jitterScale;
+                jitterY = (Math.random() - 0.5) * jitterScale;
+            }
+            
+            const currentX = sphereX + jitterX;
+            const currentY = targetY + jitterY;
+            
+            // 3. Render Levitation Platform/Ground Glow
+            const groundGlow = ctx.createRadialGradient(sphereX, groundY + 20, 10, sphereX, groundY + 20, 80);
+            groundGlow.addColorStop(0, 'rgba(124, 58, 237, 0.4)');
+            groundGlow.addColorStop(1, 'rgba(11, 15, 25, 0)');
+            ctx.fillStyle = groundGlow;
+            ctx.beginPath();
+            ctx.ellipse(sphereX, groundY + 20, 70, 15, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 4. Render Main Orb
+            // Determine Orb Color (V/W Swap confusion swaps base color)
+            let baseColor = 'rgba(124, 58, 237, 0.85)'; // Purple base
+            let coreColor = '#c084fc';
+            let glowColor = 'rgba(168, 85, 247, 0.5)';
+            
+            if (physicsState.vwConfusionActive) {
+                // Glow transitions to mixed warning color (orange-red glints)
+                baseColor = 'rgba(245, 158, 11, 0.85)';
+                coreColor = '#fde047';
+                glowColor = 'rgba(234, 179, 8, 0.5)';
+            }
+            
+            // Draw outer neon glow
+            const orbGlow = ctx.createRadialGradient(currentX, currentY, 5, currentX, currentY, 40);
+            orbGlow.addColorStop(0, coreColor);
+            orbGlow.addColorStop(0.3, baseColor);
+            orbGlow.addColorStop(1, 'rgba(0,0,0,0)');
+            
+            ctx.shadowBlur = 30;
+            ctx.shadowColor = glowColor;
+            ctx.fillStyle = orbGlow;
+            ctx.beginPath();
+            ctx.arc(currentX, currentY, 32, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Reset shadow
+            ctx.shadowBlur = 0;
+            
+            // Draw solid core
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(currentX - 5, currentY - 5, 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 5. Render Retroflexion Electrical Tension Rings
+            if (physicsState.retroflexTension) {
+                ctx.strokeStyle = 'rgba(239, 68, 68, 0.7)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                // Draw crackly elliptical ring surrounding the sphere
+                for (let angle = 0; angle < Math.PI * 2; angle += 0.2) {
+                    const radiusOffset = (Math.random() - 0.5) * 8;
+                    const rx = (40 + radiusOffset) * Math.cos(angle);
+                    const ry = (15 + radiusOffset * 0.4) * Math.sin(angle);
+                    const drawX = currentX + rx;
+                    const drawY = currentY + ry;
+                    
+                    if (angle === 0) {
+                        ctx.moveTo(drawX, drawY);
+                    } else {
+                        ctx.lineTo(drawX, drawY);
+                    }
+                }
+                ctx.closePath();
+                ctx.stroke();
+            }
+
+            requestAnimationFrame(renderLoop);
+        }
+    </script>
+</body>
+</html>

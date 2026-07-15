@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.env
+venv/
+.venv/
+env/
+ENV/
+*.wav
+*.mp3
+*.m4a
+.idea/
+.vscode/
