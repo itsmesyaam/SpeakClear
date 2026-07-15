@@ -38,7 +38,7 @@ async def lifespan(app: FastAPI):
     global whisper_model
     print("Loading faster-whisper model (tiny.en)...")
     # Using tiny.en for fast CPU execution
-    whisper_model = WhisperModel("tiny.en", device="cpu", compute_type="float32")
+    whisper_model = WhisperModel("tiny.en", device="cpu", compute_type="int8", cpu_threads=2)
     print("Model loaded successfully!")
     yield
     # Cleanup if needed
@@ -158,7 +158,7 @@ async def analyze_speech(
             )
             
         # 4. Transcribe using faster-whisper
-        segments, info = whisper_model.transcribe(y, beam_size=5, word_timestamps=True)
+        segments, info = whisper_model.transcribe(y, beam_size=1, word_timestamps=True)
         segments = list(segments)
         
         transcribed_words = []
